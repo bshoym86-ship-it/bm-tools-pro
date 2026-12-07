@@ -15,7 +15,7 @@ export default {
 
     const url = new URL(request.url);
 
-    if (url.pathname === "/admin") {
+    if (url.pathname.replace(/\/+$/, "").toLowerCase() === "/admin") {
       const assetUrl = new URL("/admin.html", request.url);
       return env.ASSETS.fetch(new Request(assetUrl, request));
     }
