@@ -1053,13 +1053,27 @@ $("pasteBtn").onclick = async () => {
   if (!snap.token) { $("authStatus").textContent="❌ الـ JSON ده مفيهوش توكن."; $("authStatus").className="auth-info err"; return; }
   AUTH = snap;
 
-  $("authStatus").textContent = `✅ تم اللصق — ${snap.tokenOwner?.name||snap.tokenOwner?.id||"حساب"} · ${Object.keys(snap.cookies||{}).length} كوكي`;
+  $("authStatus").textContent = `✅ تم اللصق — جاري جلب الحافظات الآن (${snap.tokenOwner?.name||snap.tokenOwner?.id||"حساب"}) · ${Object.keys(snap.cookies||{}).length} كوكي`;
   $("authStatus").className = "auth-info ok";
   $("app").classList.remove("hide");
-  await loadProfile();
-  await loadSavedDevices();
-  previewDevice();
-  init();
+
+  // Start Meta loading immediately. Profile/device helpers are deliberately
+  // background work and must never block the first businesses request.
+  init().catch((e) => {
+    const detail = e?.message || "تعذر تهيئة الأداة";
+    $("authStatus").textContent = "❌ فشل بدء جلب الحافظات: " + detail;
+    $("authStatus").className = "auth-info err";
+    log("logAd", "❌ التهيئة: " + detail, "#ff4d4d");
+  });
+  (async () => {
+    try {
+      await loadProfile();
+      await loadSavedDevices();
+      await previewDevice();
+    } catch (_) {
+      // Device/profile helpers are optional and must not interrupt Meta loading.
+    }
+  })();
 };
 
 // ---- Main Tabs ----
