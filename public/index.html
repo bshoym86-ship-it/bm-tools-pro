@@ -790,6 +790,7 @@ function onPerAccountToggle() {
 
 // ---- Helpers ----
 function fill(sel, items, ph) {
+  if (!sel) return;
   const keep = sel.value; sel.textContent = "";
   if (!items.length) sel.add(new Option(ph || "—", ""));
   items.forEach(([v, t]) => sel.add(new Option(t, v)));
@@ -909,6 +910,7 @@ function tzLabel(id) {
   return `${TZ_AR[id]?TZ_AR[id]+" · ":""}${t} (${id})`;
 }
 function fillTzSelect(sel, selectedId, withBlank) {
+  if (!sel) return;
   sel.textContent = "";
   if (withBlank) sel.add(new Option("— بدون (Meta تختار) —",""));
   const mk = (label, ids) => {
