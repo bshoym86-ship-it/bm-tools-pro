@@ -728,6 +728,30 @@ async function loadSavedDevices() {
   } catch (_) {
     // Local defaults remain usable when the public catalog is temporarily unavailable.
   }
+
+  // FIX: load per-account device bindings saved on the server (Supabase)
+  // and merge them into ACCOUNT_DEV so they survive browser/session changes.
+  if (SESSION_TOKEN) {
+    try {
+      const sr = await fetch("/api/devices/saved", {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+          "x-session-token": SESSION_TOKEN,
+          "x-device-fingerprint": DEVICE_FP,
+        },
+        body: JSON.stringify({}),
+      });
+      const sj = await sr.json();
+      if (sj && sj.devices && typeof sj.devices === "object") {
+        // Server is the source of truth — merge server data over local cache
+        ACCOUNT_DEV = { ...ACCOUNT_DEV, ...sj.devices };
+      }
+    } catch (_) {
+      // Server unavailable — keep localStorage copy
+    }
+  }
+
   saveDeviceStore();
 }
 
@@ -1069,15 +1093,8 @@ async function init() {
 async function loadBusinesses() {
   ind("biz","load");
   try {
-    const r=await api("/api/businesses", {auth:AUTH});
-    BIZ = Array.isArray(r.data) ? r.data : [];
-    if (!BIZ.length) {
-      ind("biz","err","0");
-      const msg = "⚠️ Meta لم تُرجع أي حافظة لهذا التوكن. تأكد أن الحساب Admin على Business Manager وأن التوكن يملك business_management.";
-      log("logAd",msg,"#ffb347");
-      $("authStatus").textContent = msg;
-      $("authStatus").className = "auth-info err";
-    }
+    const r = await api("/api/businesses", {auth:AUTH});
+    BIZ = r.data;
     const state=b=>b.is_disabled_for_integrity_reasons===true?0:b.is_disabled_for_integrity_reasons===false?1:2;
     BIZ.sort((a,b)=>(state(b)===1)-(state(a)===1)||(a.name||"").localeCompare(b.name||""));
     fill($("biz"), BIZ.map(b=>[b.id,`${["⛔ معطلة","✅ نشطة","❔ غير معروف"][state(b)]} · ${b.name} (${b.id})`]), "مفيش حافظات");
@@ -1085,11 +1102,7 @@ async function loadBusinesses() {
     ind("biz",BIZ.length?"ok":"err",BIZ.length||"");
     fillParents(); await loadBizData();
   } catch(e) {
-    ind("biz","err");
-    const detail = [e.message, e.hint].filter(Boolean).join(" — ");
-    log("logAd","❌ الحافظات: "+detail,"#ff4d4d");
-    $("authStatus").textContent = "❌ فشل جلب الحافظات: " + detail;
-    $("authStatus").className = "auth-info err";
+    ind("biz","err"); log("logAd","❌ الحافظات: "+e.message,"#ff4d4d");
   }
 }
 
