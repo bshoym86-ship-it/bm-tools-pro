@@ -64,7 +64,7 @@ for (const method of ["get", "post", "put", "delete", "patch", "all"]) {
 }
 
 // Clean expired sessions every hour
-setInterval(() => db.cleanExpiredSessions().catch(() => {}), 60 * 60 * 1000);
+if (!isWorker) setInterval(() => db.cleanExpiredSessions().catch(() => {}), 60 * 60 * 1000);
 
 // ─── Helpers ─────────────────────────────────────────────────────────────────
 function getClientIp(req) {
