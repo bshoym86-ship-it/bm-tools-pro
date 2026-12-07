@@ -16,7 +16,8 @@
     "https-proxy-agent": "^7.0.4",
     "node-fetch": "^2.7.0",
     "socks-proxy-agent": "^8.0.3",
-    "undici": "^6.19.2"
+    "undici": "^6.19.2",
+    "body-parser": "file:./vendor/body-parser"
   },
   "devDependencies": {
     "supabase": "^3.5.0"
