@@ -3,7 +3,7 @@
   "name": "bm-tools-pro",
   "main": "worker-entry.js",
   "compatibility_date": "2026-12-07",
-  "compatibility_flags": ["nodejs_compat"],
+  "compatibility_flags": ["nodejs_compat_v2"],
   "assets": {
     "directory": "./public",
     "binding": "ASSETS",
