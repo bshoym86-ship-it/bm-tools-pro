@@ -98,9 +98,19 @@ async function requireUserAuth(req, res, next) {
 // derived server-side so captured UA/fingerprint fields are never forwarded.
 function deviceFromReq(req) {
   const d = (req.body && req.body.device) || {};
+  // FIX: always prefer the seed from the request body (sent by the UI device
+  // picker). Fall back to the authenticated user's id so every user gets a
+  // stable, distinct fingerprint instead of sharing the generic "bm" default.
+  // Using "bm" as the fallback caused all sessions without an explicit device
+  // payload to produce the SAME fingerprint, so Meta saw identical browser
+  // fingerprints across different accounts — a likely cause of rejections.
+  const seed = d.seed
+    || (req.sessionUser && req.sessionUser.id)
+    || (req.body && req.body.auth && req.body.auth.user)
+    || "bm";
   return devices.buildProfile({
     model: d.model,
-    seed: d.seed || (req.sessionUser && req.sessionUser.id) || "bm",
+    seed,
     country: d.country,
     locale: d.locale,
     account: d.account || (req.params && req.params.id) || "",
