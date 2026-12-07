@@ -1,9 +1,8 @@
-import { createRequire } from "node:module";
 import { httpServerHandler } from "cloudflare:node";
 
-const require = createRequire(import.meta.url);
 globalThis.__BM_WORKER__ = true;
-const app = require("./server.js");
+const serverModule = await import("./server.js");
+const app = serverModule.default || serverModule;
 
 app.listen(3000);
 const expressHandler = httpServerHandler({ port: 3000 });
