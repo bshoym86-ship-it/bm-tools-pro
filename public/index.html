@@ -691,6 +691,79 @@ if (!DEV.seed) DEV.seed = randSeed();
 if (DEV.perAccount === undefined) DEV.perAccount = false;
 let ACCOUNT_DEV = readStore(ACC_DEV_STORE, {}) || {};
 
+function saveDeviceStore() {
+  localStorage.setItem(DEV_STORE, JSON.stringify(DEV));
+  localStorage.setItem(ACC_DEV_STORE, JSON.stringify(ACCOUNT_DEV));
+}
+
+function devicePayload(accountId = "") {
+  const key = DEV.perAccount && accountId ? String(accountId) : "";
+  const selected = key && ACCOUNT_DEV[key] ? ACCOUNT_DEV[key] : DEV;
+  return {
+    model: selected.model || "iphone15promax",
+    seed: selected.seed || DEV.seed,
+    country: selected.country || "US",
+    account: key,
+  };
+}
+
+async function loadSavedDevices() {
+  try {
+    const r = await fetch("/api/devices", { cache: "no-store" });
+    const j = await r.json();
+    DEVICES = Array.isArray(j.devices) ? j.devices : [];
+    const model = $("deviceModel");
+    if (model) {
+      fill(model, DEVICES.map(d => [d.key, `${d.name} · ${d.os}`]), "—");
+      model.value = DEV.model;
+    }
+    const country = $("deviceCountry");
+    if (country) {
+      const countries = [["US", "الولايات المتحدة"], ["EG", "مصر"], ["SA", "السعودية"], ["AE", "الإمارات"], ["GB", "بريطانيا"], ["DE", "ألمانيا"], ["FR", "فرنسا"]];
+      fill(country, countries, "—");
+      country.value = DEV.country || "US";
+    }
+    const per = $("devicePerAccount");
+    if (per) per.checked = !!DEV.perAccount;
+  } catch (_) {
+    // Local defaults remain usable when the public catalog is temporarily unavailable.
+  }
+  saveDeviceStore();
+}
+
+async function previewDevice() {
+  const preview = $("devicePreview");
+  if (!preview) return;
+  try {
+    const r = await fetch("/api/device/preview", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ device: devicePayload() }),
+    });
+    const j = await r.json();
+    const p = j.profile || {};
+    preview.innerHTML = `<b>${esc(p.name || p.model || "الجهاز الافتراضي")}</b><div class="dp-line"><span>🌍 ${esc(p.country || "US")}</span><span>🕒 ${esc(p.timezone || "UTC")}</span><span>📱 ${esc(p.os || "Mobile")}</span></div><code>${esc(p.ua || "")}</code>`;
+  } catch (_) {
+    preview.textContent = "الجهاز الافتراضي جاهز";
+  }
+}
+
+function onDeviceChange() {
+  const model = $("deviceModel");
+  const country = $("deviceCountry");
+  if (model && model.value) DEV.model = model.value;
+  if (country && country.value) DEV.country = country.value;
+  saveDeviceStore();
+  previewDevice();
+}
+
+function onPerAccountToggle() {
+  const per = $("devicePerAccount");
+  DEV.perAccount = !!(per && per.checked);
+  saveDeviceStore();
+  previewDevice();
+}
+
 // ---- Helpers ----
 function fill(sel, items, ph) {
   const keep = sel.value; sel.textContent = "";
