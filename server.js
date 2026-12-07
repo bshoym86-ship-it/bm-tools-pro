@@ -12,7 +12,34 @@ const isWorker = globalThis.__BM_WORKER__ === true;
 const app = express();
 app.set("trust proxy", true);
 app.disable("x-powered-by");
-app.use(express.json({ limit: "2mb" }));
+app.use((req, res, next) => {
+  const method = req.method || "GET";
+  const contentType = String(req.headers["content-type"] || "").toLowerCase();
+  if (!["POST", "PUT", "PATCH", "DELETE"].includes(method) || !contentType.includes("application/json")) {
+    req.body = req.body || {};
+    return next();
+  }
+  let raw = "";
+  let size = 0;
+  req.setEncoding("utf8");
+  req.on("data", (chunk) => {
+    size += Buffer.byteLength(chunk);
+    if (size > 2 * 1024 * 1024) {
+      req.destroy();
+      return;
+    }
+    raw += chunk;
+  });
+  req.on("end", () => {
+    try {
+      req.body = raw ? JSON.parse(raw) : {};
+      next();
+    } catch (_) {
+      res.status(400).json({ error: "JSON غير صالح" });
+    }
+  });
+  req.on("error", next);
+});
 if (!isWorker) {
   app.use(express.static(path.join(__dirname, "public"), {
     setHeaders(res, filePath) {
