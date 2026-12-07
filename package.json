@@ -1,0 +1,24 @@
+{
+  "name": "bm-tools-pro",
+  "version": "2.1.0",
+  "description": "BM Tools Pro",
+  "main": "server.js",
+  "scripts": {
+    "start": "node server.js"
+  },
+  "engines": {
+    "node": ">=22"
+  },
+  "dependencies": {
+    "@supabase/supabase-js": "^2.45.4",
+    "bcryptjs": "^2.4.3",
+    "express": "^4.19.2",
+    "https-proxy-agent": "^7.0.4",
+    "node-fetch": "^2.7.0",
+    "socks-proxy-agent": "^8.0.3",
+    "undici": "^6.19.2"
+  },
+  "devDependencies": {
+    "supabase": "^3.5.0"
+  }
+}

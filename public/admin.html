@@ -1,0 +1,821 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<title>لوحة الإدارة</title>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<style>
+:root{--bg:#0f1015;--sf:#181920;--fd:#1f2028;--ln:#2c2f3a;--tx:#e0e2ea;--mu:#6b7080;--or:#ff7a1a;--ok:#4ecf87;--bad:#ff4d4d;--blue:#4d9fff;--warn:#ffb347;color-scheme:dark}
+*{box-sizing:border-box;font-family:'Segoe UI',Tahoma,Arial,sans-serif}
+html,body{margin:0;background:var(--bg);color:var(--tx);font-size:13px;line-height:1.5}
+.wrap{max-width:1200px;margin:0 auto;padding:16px}
+.hdr{display:flex;align-items:center;justify-content:space-between;padding-bottom:12px;border-bottom:1px solid var(--ln);margin-bottom:16px}
+.hdr-title{font-size:15px;font-weight:700;color:var(--or)}
+.card{background:var(--sf);border:1px solid var(--ln);border-radius:10px;padding:16px;margin-bottom:14px}
+h3{margin:0 0 12px;font-size:13px;color:var(--or)}
+label{display:block;font-size:11px;color:var(--mu);margin:8px 0 3px}
+input,select,textarea{width:100%;height:32px;padding:0 9px;background:var(--fd);color:var(--tx);border:1px solid var(--ln);border-radius:6px;font-size:12.5px}
+input:focus,select:focus{outline:0;border-color:var(--or)}
+textarea{height:70px;padding:7px 9px;resize:vertical}
+.row{display:flex;gap:8px}.row>div{flex:1;min-width:0}
+button{cursor:pointer;color:var(--tx);background:var(--fd);border:1px solid var(--ln);border-radius:7px;height:34px;padding:0 14px;font-size:12.5px;transition:all .15s}
+button:hover{border-color:var(--or)}
+button.main{background:var(--or);color:#0f1015;border-color:var(--or);font-weight:700}
+button.danger{background:var(--bad);color:#fff;border-color:var(--bad)}
+button.ok-btn{background:var(--ok);color:#000;border-color:var(--ok)}
+button:disabled{opacity:.4;cursor:not-allowed}
+.tabs{display:flex;gap:6px;margin-bottom:16px}
+.tabs button{flex:1;height:38px}
+.tabs button.active{background:var(--or);color:#0f1015;border-color:var(--or);font-weight:700}
+.tab-content{display:none}.tab-content.active{display:block}
+.table-wrap{overflow-x:auto}
+table{width:100%;border-collapse:collapse;font-size:12px}
+th{background:var(--fd);padding:7px 10px;text-align:right;border-bottom:1px solid var(--ln);color:var(--mu);font-weight:600}
+td{padding:7px 10px;border-bottom:1px solid var(--ln)}
+tr:hover td{background:rgba(255,255,255,.02)}
+.badge{display:inline-block;padding:2px 8px;border-radius:10px;font-size:10.5px;font-weight:700}
+.badge-ok{background:rgba(78,207,135,.15);color:var(--ok)}
+.badge-bad{background:rgba(255,77,77,.15);color:var(--bad)}
+.badge-warn{background:rgba(255,179,71,.15);color:var(--warn)}
+.msg{padding:8px 12px;border-radius:6px;font-size:12px;margin:8px 0}
+.msg-ok{background:rgba(78,207,135,.1);color:var(--ok);border:1px solid rgba(78,207,135,.3)}
+.msg-err{background:rgba(255,77,77,.1);color:var(--bad);border:1px solid rgba(255,77,77,.3)}
+.msg-info{background:rgba(77,159,255,.1);color:var(--blue);border:1px solid rgba(77,159,255,.3)}
+#loginCard{max-width:360px;margin:80px auto}
+.login-logo{text-align:center;font-size:24px;margin-bottom:4px}
+.login-sub{text-align:center;color:var(--mu);font-size:12px;margin-bottom:20px}
+.country-status-cell{display:flex;align-items:center;gap:5px}
+.dot{width:8px;height:8px;border-radius:50%;flex-shrink:0}
+.dot-ok{background:var(--ok)}.dot-bad{background:var(--bad)}.dot-mu{background:var(--mu)}
+.section-note{font-size:11px;color:var(--mu);margin:0 0 10px;padding:7px 10px;background:var(--fd);border-radius:6px;border-left:3px solid var(--or)}
+</style>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700;800&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+<style id="pro-theme">
+:root{
+  --bg:#07080d;--sf:rgba(22,24,34,.72);--fd:rgba(255,255,255,.04);--ln:rgba(255,255,255,.08);
+  --tx:#eef0f7;--mu:#8a90a8;--or:#ff7a1a;--or2:#ff3d7f;--ok:#34d399;--bad:#f43f5e;--warn:#fbbf24;--blue:#60a5fa;
+  --grad:linear-gradient(135deg,var(--or) 0%,var(--or2) 100%);
+  --glow:0 10px 40px -12px rgba(255,92,60,.55);
+}
+*{font-family:'Cairo','Segoe UI',Tahoma,sans-serif!important}
+.log,.log *,code{font-family:'JetBrains Mono',Consolas,monospace!important}
+html,body{background:var(--bg)!important;font-size:13.5px}
+body{position:relative;min-height:100vh;overflow-x:hidden}
+body::before{content:"";position:fixed;inset:-20%;z-index:-2;pointer-events:none;
+  background:radial-gradient(40% 35% at 85% 0%,rgba(255,122,26,.20),transparent 70%),
+             radial-gradient(35% 30% at 0% 30%,rgba(255,61,127,.14),transparent 70%),
+             radial-gradient(45% 40% at 50% 110%,rgba(96,165,250,.12),transparent 70%);
+  animation:aurora 18s ease-in-out infinite alternate}
+body::after{content:"";position:fixed;inset:0;z-index:-1;pointer-events:none;opacity:.35;
+  background-image:linear-gradient(rgba(255,255,255,.03) 1px,transparent 1px),linear-gradient(90deg,rgba(255,255,255,.03) 1px,transparent 1px);
+  background-size:44px 44px;mask-image:radial-gradient(ellipse at center,#000 30%,transparent 80%)}
+@keyframes aurora{to{transform:translate3d(0,-3%,0) scale(1.08) rotate(3deg)}}
+@keyframes rise{from{opacity:0;transform:translateY(12px)}to{opacity:1;transform:none}}
+@keyframes shine{to{background-position:200% center}}
+::selection{background:rgba(255,122,26,.35)}
+::-webkit-scrollbar{width:8px;height:8px}::-webkit-scrollbar-thumb{background:rgba(255,255,255,.12);border-radius:8px}::-webkit-scrollbar-track{background:transparent}
+
+.wrap{max-width:1320px;padding:22px 20px 40px}
+.hdr{position:sticky;top:12px;z-index:50;margin-bottom:22px;padding:12px 18px;border:1px solid var(--ln);border-radius:18px;
+  background:rgba(12,13,20,.65);backdrop-filter:blur(18px) saturate(140%);-webkit-backdrop-filter:blur(18px) saturate(140%);box-shadow:0 20px 50px -25px rgba(0,0,0,.8)}
+.hdr-title{font-size:19px;font-weight:800;letter-spacing:.2px;background:linear-gradient(90deg,#fff,#ffd2b0,var(--or),var(--or2),#fff);background-size:200% auto;
+  -webkit-background-clip:text;background-clip:text;color:transparent!important;animation:shine 8s linear infinite}
+
+.card{position:relative;background:var(--sf);border:1px solid var(--ln);border-radius:20px;padding:20px 20px 18px;margin-bottom:16px;
+  backdrop-filter:blur(16px);-webkit-backdrop-filter:blur(16px);box-shadow:0 1px 0 rgba(255,255,255,.05) inset,0 30px 60px -30px rgba(0,0,0,.7);
+  animation:rise .5s ease both;transition:border-color .25s,box-shadow .25s,transform .25s}
+.card::before{content:"";position:absolute;inset:0;border-radius:inherit;padding:1px;pointer-events:none;
+  background:linear-gradient(140deg,rgba(255,122,26,.45),transparent 35%,transparent 65%,rgba(255,61,127,.35));
+  -webkit-mask:linear-gradient(#000 0 0) content-box,linear-gradient(#000 0 0);-webkit-mask-composite:xor;mask-composite:exclude;opacity:.5;transition:opacity .25s}
+.card:hover::before{opacity:1}
+.tools-grid{gap:16px}
+.tools-grid .card{height:100%}
+.section-title,h3{font-size:15px!important;font-weight:800;color:var(--tx)!important;margin-bottom:12px!important;gap:10px!important;display:flex;align-items:center}
+.section-title::after,h3::after{content:"";flex:1;height:1px;background:linear-gradient(90deg,var(--ln),transparent);margin-inline-start:6px}
+[dir=rtl] .section-title::after,[dir=rtl] h3::after{background:linear-gradient(270deg,var(--ln),transparent)}
+
+label{font-size:12px;font-weight:600;color:var(--mu);margin:12px 0 6px}
+input:not([type=checkbox]):not([type=radio]),select,textarea{height:42px;padding:0 13px;border-radius:12px;font-size:13.5px;
+  background:rgba(255,255,255,.035);border:1px solid var(--ln);color:var(--tx);transition:border-color .2s,box-shadow .2s,background .2s}
+textarea{padding:10px 13px;height:auto;min-height:80px}
+input:hover,select:hover,textarea:hover{border-color:rgba(255,255,255,.16)}
+input:focus,select:focus,textarea:focus{border-color:var(--or)!important;background:rgba(255,122,26,.05);box-shadow:0 0 0 4px rgba(255,122,26,.15)}
+select{appearance:none;-webkit-appearance:none;padding-inline-start:13px;padding-inline-end:34px;
+  background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 24 24' fill='none' stroke='%238a90a8' stroke-width='2.5'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E");
+  background-repeat:no-repeat;background-position:left 12px center}
+[dir=ltr] select{background-position:right 12px center}
+select option{background:#151722;color:var(--tx)}
+.row{gap:12px}
+
+button{height:40px;padding:0 18px;border-radius:12px;font-weight:600;font-size:13px;background:rgba(255,255,255,.05);border:1px solid var(--ln);
+  transition:transform .15s,box-shadow .2s,border-color .2s,background .2s}
+button:hover:not(:disabled){border-color:rgba(255,122,26,.6);background:rgba(255,122,26,.08);transform:translateY(-1px)}
+button:active:not(:disabled){transform:translateY(0) scale(.98)}
+button.main{position:relative;overflow:hidden;background:var(--grad)!important;border:0!important;color:#fff!important;font-weight:800;height:46px;box-shadow:var(--glow);letter-spacing:.2px}
+button.main::after{content:"";position:absolute;inset:0;background:linear-gradient(110deg,transparent 30%,rgba(255,255,255,.35) 50%,transparent 70%);transform:translateX(-120%);transition:transform .7s}
+button.main:hover:not(:disabled)::after{transform:translateX(120%)}
+button.main:hover:not(:disabled){box-shadow:0 16px 44px -12px rgba(255,92,60,.75)}
+button.main.arm,button.danger{background:linear-gradient(135deg,#f43f5e,#be123c)!important;border:0!important;color:#fff!important;box-shadow:0 10px 30px -12px rgba(244,63,94,.6)}
+button.ok,button.ok-btn{background:linear-gradient(135deg,#34d399,#059669)!important;border:0!important;color:#04130d!important}
+.hdr button.danger{height:34px!important;border-radius:10px}
+
+.maintabs,.tabs{display:inline-flex!important;gap:4px!important;padding:5px;border:1px solid var(--ln)!important;border-radius:16px;background:rgba(255,255,255,.03);margin-bottom:18px}
+.maintabs{border-bottom:1px solid var(--ln)!important}
+.maintabs button,.tabs button{height:40px;border:0!important;border-radius:12px!important;margin:0!important;background:transparent;color:var(--mu);padding:0 20px;flex:initial!important}
+.maintabs button.active,.tabs button.active{background:var(--grad)!important;color:#fff!important;box-shadow:var(--glow)}
+.tabs{display:flex!important}.tabs button{flex:1!important}
+
+.proxy-opts{gap:10px}
+.proxy-opt{padding:14px 10px;border-radius:14px;background:rgba(255,255,255,.03);border:1px solid var(--ln);font-weight:600;transition:all .2s}
+.proxy-opt:hover{transform:translateY(-2px);border-color:rgba(255,122,26,.5)}
+.proxy-opt .ico{font-size:22px;margin-bottom:6px}
+.proxy-opt.sel{background:linear-gradient(160deg,rgba(255,122,26,.18),rgba(255,61,127,.08));border-color:var(--or);color:#fff;box-shadow:0 0 0 3px rgba(255,122,26,.12),var(--glow)}
+
+.profile-bar{padding:10px 14px;border-radius:14px;background:rgba(255,255,255,.03);flex-wrap:wrap}
+.profile-bar input{height:36px!important}
+.profile-bar button{height:36px!important;font-size:12px!important}
+.auth-info,.section-note,#accountInfo{border-radius:12px!important;padding:10px 12px!important;background:rgba(255,255,255,.03)!important;border:1px dashed var(--ln)}
+.auth-info.ok{border-color:rgba(52,211,153,.4);background:rgba(52,211,153,.07)!important}
+.auth-info.err{border-color:rgba(244,63,94,.4);background:rgba(244,63,94,.07)!important}
+.section-note{border:1px solid var(--ln);border-inline-start:3px solid var(--or)!important}
+
+.badge{padding:3px 10px;border-radius:999px;font-size:11px;letter-spacing:.2px}
+.sub-banner,.msg{border-radius:14px;padding:12px 14px;font-size:13px}
+.status-dot,.dot{width:9px;height:9px}
+.status-dot.ok,.dot-ok{box-shadow:0 0 0 4px rgba(52,211,153,.18),0 0 12px var(--ok)}
+.status-dot.bad,.dot-bad{box-shadow:0 0 0 4px rgba(244,63,94,.18)}
+
+details{border-radius:14px;padding:0 14px 12px;margin-top:14px;background:rgba(255,255,255,.02)}
+summary{font-weight:700;padding:10px 0;list-style:none}
+summary::-webkit-details-marker{display:none}
+.ck{padding:8px 10px;border-radius:10px;margin-top:6px;transition:background .15s}
+.ck:hover{background:rgba(255,255,255,.04)}
+.ck input{width:17px;height:17px}
+
+.log{height:160px;border-radius:14px;padding:12px 14px;background:rgba(0,0,0,.45);border:1px solid var(--ln);color:#a7f3d0;font-size:11.5px;box-shadow:inset 0 2px 12px rgba(0,0,0,.5)}
+.log:empty::before{content:"› في انتظار العمليات...";color:var(--mu);opacity:.7}
+
+.table-wrap{border:1px solid var(--ln);border-radius:14px}
+table{font-size:12.5px}
+th{background:rgba(255,255,255,.04)!important;padding:12px!important;font-weight:700;color:var(--mu);font-size:11.5px;text-transform:uppercase}
+td{padding:11px 12px!important;border-bottom:1px solid rgba(255,255,255,.05)!important}
+tr:hover td{background:rgba(255,122,26,.04)!important}
+tr:last-child td{border-bottom:0!important}
+
+#loginWrap{background:transparent!important}
+#loginWrap::before{content:"";position:absolute;inset:0;z-index:-1;background:var(--bg)}
+#loginCard{max-width:420px!important;padding:34px 30px 28px!important;border-radius:26px!important}
+.login-logo{width:72px;height:72px;margin:0 auto 14px;display:grid;place-items:center;font-size:32px!important;border-radius:22px;background:var(--grad);box-shadow:var(--glow)}
+.login-sub{font-size:15px!important;font-weight:700;color:var(--tx)!important;margin-bottom:22px!important}
+#loginCard button.main{width:100%;margin-top:20px!important}
+
+@media(max-width:700px){
+  .hdr{top:8px;padding:10px 12px;border-radius:14px}.hdr-title{font-size:16px}
+  .row{flex-direction:column;gap:0}.card{padding:16px;border-radius:16px}
+  .maintabs,.tabs{display:flex!important;width:100%}.maintabs button{flex:1!important;padding:0 8px}
+  .proxy-opts{flex-direction:row}.proxy-opt{padding:10px 4px;font-size:11.5px}
+}
+@media(prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+
+</head>
+<body>
+
+<!-- Login Screen -->
+<div id="loginScreen">
+  <div id="loginCard" class="card">
+    <div class="login-logo">🔐</div>
+    <div class="login-sub">لوحة إدارة BM Tools Pro</div>
+    <label>كلمة المرور</label>
+    <input type="password" id="loginPw" placeholder="admin123" onkeydown="if(event.key==='Enter')doLogin()">
+    <div id="loginErr" style="display:none"></div>
+    <button class="main" style="width:100%;margin-top:12px" onclick="doLogin()">دخول</button>
+  </div>
+</div>
+
+<!-- Admin Panel -->
+<div id="adminPanel" style="display:none">
+  <div class="wrap">
+    <div class="hdr">
+      <div class="hdr-title">⚙️ لوحة الإدارة — BM Tools Pro</div>
+      <div style="display:flex;gap:8px;align-items:center">
+        <button onclick="location.href='/'" style="font-size:11px;height:30px">↩ العودة للأداة</button>
+        <button onclick="logout()" class="danger" style="font-size:11px;height:30px">خروج</button>
+      </div>
+    </div>
+
+    <div class="tabs">
+      <button id="t-users" class="active" onclick="switchTab('users')">👥 المستخدمون</button>
+      <button id="t-relay" onclick="switchTab('relay')">🌐 إعدادات الاتصال</button>
+      <button id="t-countries" onclick="switchTab('countries')">🗺️ الدول</button>
+      <button id="t-security" onclick="switchTab('security')">🔒 الأمان</button>
+    </div>
+
+    <!-- ===== USERS TAB ===== -->
+    <div id="tab-users" class="tab-content active">
+      <div class="card">
+        <h3>➕ إضافة / تعديل مستخدم</h3>
+        <div class="row">
+          <div>
+            <label>البريد الإلكتروني *</label>
+            <input id="uEmail" type="email" dir="ltr" placeholder="user@example.com">
+          </div>
+          <div>
+            <label>الاسم (اختياري)</label>
+            <input id="uName" placeholder="اسم المستخدم">
+          </div>
+        </div>
+        <div class="row">
+          <div>
+            <label id="uPasswordLabel">كلمة المرور *</label>
+            <input id="uPassword" type="password" dir="ltr" placeholder="••••••••" autocomplete="new-password">
+          </div>
+          <div>
+            <label>تاريخ الانتهاء (اتركه فارغ = دائم)</label>
+            <input id="uExpiry" type="date">
+          </div>
+        </div>
+        <div style="display:flex;gap:8px;margin-top:12px">
+          <button class="main" onclick="saveUser()" style="flex:1" id="saveUserBtn">إضافة المستخدم</button>
+          <button onclick="clearUserForm()">مسح / إلغاء التعديل</button>
+        </div>
+        <div id="userMsg"></div>
+      </div>
+
+      <div class="card">
+        <h3>📋 المستخدمون <span id="userCount" style="color:var(--mu);font-weight:400"></span></h3>
+        <input id="userSearch" placeholder="🔍 بحث بالبريد أو الاسم..." style="margin-bottom:10px" oninput="renderUsersTable()">
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th>البريد الإلكتروني</th>
+                <th>الاسم</th>
+                <th>الحالة</th>
+                <th>الانتهاء</th>
+                <th>آخر نشاط</th>
+                <th>الجهاز</th>
+                <th>إجراءات</th>
+              </tr>
+            </thead>
+            <tbody id="usersTableBody"></tbody>
+          </table>
+        </div>
+        <div id="userTableMsg" style="display:none;padding:20px;text-align:center;color:var(--mu)">لا يوجد مستخدمون بعد</div>
+      </div>
+    </div>
+
+    <!-- ===== RELAY TAB ===== -->
+    <div id="tab-relay" class="tab-content">
+      <div class="card">
+        <h3>🧪 اختبار البروكسي</h3>
+        <p class="section-note">اختبر بروكسي الأداة لدولة معينة أو أي رابط مخصص، وشوف IP الخروج فعلاً. لو الدولة عندها بروكسي مخصص هيستخدمه تلقائياً.</p>
+        <div class="row">
+          <div>
+            <label>النوع</label>
+            <select id="testProxyType" onchange="onTestProxyTypeChange()">
+              <option value="tool">بروكسي الأداة (دولة)</option>
+              <option value="custom">رابط مخصص</option>
+            </select>
+          </div>
+          <div id="testProxyCcWrap">
+            <label>رمز الدولة (CC)</label>
+            <input id="testProxyCc" dir="ltr" placeholder="US" maxlength="3" style="text-transform:uppercase">
+          </div>
+        </div>
+        <div id="testProxyUrlWrap" style="display:none">
+          <label>رابط البروكسي</label>
+          <input id="testProxyUrl" dir="ltr" placeholder="http://user:pass@host:port">
+        </div>
+        <button class="main" style="margin-top:12px" id="testProxyBtn" onclick="testProxy()">اختبار الاتصال</button>
+        <div id="testProxyMsg"></div>
+      </div>
+
+      <div class="card">
+        <h3>🌐 إعدادات خادم الاتصال الافتراضي</h3>
+        <p class="section-note">هذه الإعدادات تُستخدم عندما يختار المستخدم "بروكسي الأداة". لا تظهر هذه البيانات للمستخدمين.</p>
+        <div class="row">
+          <div>
+            <label>Host</label>
+            <input id="relayHost" dir="ltr" placeholder="pr.oxylabs.io">
+          </div>
+          <div>
+            <label>Port</label>
+            <input id="relayPort" dir="ltr" placeholder="7777" type="number">
+          </div>
+        </div>
+        <div class="row">
+          <div>
+            <label>Username (بدون customer- وبدون -cc-{cc})</label>
+            <input id="relayUser" dir="ltr" placeholder="mobile_df4852b3">
+          </div>
+          <div>
+            <label>Password</label>
+            <input id="relayPass" type="password" dir="ltr" placeholder="كلمة المرور">
+          </div>
+        </div>
+        <div class="msg msg-info" style="font-size:11px">
+          📌 صيغة الاتصال المُستخدمة: <code dir="ltr">customer-{username}-cc-{country}:{password}@{host}:{port}</code>
+        </div>
+        <button class="main" onclick="saveRelay()">حفظ إعدادات الاتصال</button>
+        <div id="relayMsg"></div>
+      </div>
+
+      <div class="card">
+        <h3>🔀 بروكسيات مخصصة لدول محددة</h3>
+        <p class="section-note">إذا كانت دولة معينة غير متاحة في الخادم الافتراضي، أضف بروكسي خاص لها هنا. أي صيغة مقبولة.</p>
+        <div id="customRelaysList"></div>
+        <div class="row" style="margin-top:10px">
+          <div>
+            <label>رمز الدولة (CC) — مثال: IR, SY</label>
+            <input id="newCR_cc" dir="ltr" placeholder="IR" maxlength="3" style="text-transform:uppercase">
+          </div>
+          <div>
+            <label>رابط البروكسي (أي صيغة)</label>
+            <input id="newCR_url" dir="ltr" placeholder="http://user:pass@host:port">
+          </div>
+          <div style="display:flex;align-items:flex-end">
+            <button onclick="addCustomRelay()">➕ إضافة</button>
+          </div>
+        </div>
+        <div id="customRelayMsg"></div>
+      </div>
+    </div>
+
+    <!-- ===== COUNTRIES TAB ===== -->
+    <div id="tab-countries" class="tab-content">
+      <div class="card">
+        <h3>🗺️ إدارة توافر الدول</h3>
+        <p class="section-note">
+          <strong>تلقائي:</strong> إذا كان خادم الاتصال مُضبوطًا، كل الدول متاحة بشكل افتراضي.<br>
+          <strong>تقييد:</strong> يمكنك تحديد الدول المتاحة، أو استثناء دول بعينها.
+        </p>
+        <div class="row" style="margin-bottom:12px">
+          <div>
+            <label>وضع الإتاحة</label>
+            <select id="countryMode" onchange="updateCountryMode()">
+              <option value="all">كل الدول متاحة (ما عدا المحظورة)</option>
+              <option value="whitelist">قائمة بيضاء — فقط الدول المحددة</option>
+            </select>
+          </div>
+        </div>
+        <div id="countriesGrid" style="display:grid;grid-template-columns:repeat(auto-fill,minmax(200px,1fr));gap:6px;max-height:420px;overflow-y:auto;padding:4px"></div>
+        <div style="display:flex;gap:8px;margin-top:10px">
+          <button class="main" onclick="saveCountries()">حفظ إعدادات الدول</button>
+          <button onclick="selectAll(true)">تحديد الكل</button>
+          <button onclick="selectAll(false)">إلغاء الكل</button>
+        </div>
+        <div id="countriesMsg"></div>
+      </div>
+    </div>
+
+    <!-- ===== SECURITY TAB ===== -->
+    <div id="tab-security" class="tab-content">
+      <div class="card">
+        <h3>🔒 تغيير كلمة مرور الإدارة</h3>
+        <label>كلمة المرور الجديدة</label>
+        <input id="newPw" type="password" placeholder="كلمة المرور الجديدة">
+        <label>تأكيد كلمة المرور</label>
+        <input id="newPwConfirm" type="password" placeholder="أعد كتابة كلمة المرور">
+        <button class="main" style="margin-top:12px" onclick="changePassword()">تغيير كلمة المرور</button>
+        <div id="pwMsg"></div>
+      </div>
+    </div>
+
+  </div>
+</div>
+
+<script>
+let ADMIN_TOKEN = localStorage.getItem("adminToken") || "";
+let ALL_USERS = [];
+let EDIT_USER_ID = "";
+let SETTINGS = {};
+let COUNTRIES_DATA = [];
+
+// ---- Login ----
+async function doLogin() {
+  const pw = document.getElementById("loginPw").value;
+  if (!pw) return;
+  const r = await fetch("/api/admin/login", {
+    method:"POST", headers:{"Content-Type":"application/json"}, body:JSON.stringify({password:pw})
+  }).then(r=>r.json());
+  if (r.token) {
+    ADMIN_TOKEN = r.token;
+    localStorage.setItem("adminToken", ADMIN_TOKEN);
+    showAdmin();
+  } else {
+    const err = document.getElementById("loginErr");
+    err.style.display="block"; err.className="msg msg-err"; err.textContent="❌ كلمة المرور غلط";
+  }
+}
+
+function logout() {
+  localStorage.removeItem("adminToken");
+  location.reload();
+}
+
+async function checkToken() {
+  if (!ADMIN_TOKEN) return false;
+  try {
+    const r = await fetch("/api/admin/settings", { headers:{"x-admin-token":ADMIN_TOKEN} });
+    if (r.ok) { SETTINGS = await r.json(); return true; }
+  } catch(e) {}
+  localStorage.removeItem("adminToken"); ADMIN_TOKEN="";
+  return false;
+}
+
+async function showAdmin() {
+  const ok = await checkToken();
+  if (!ok) { document.getElementById("loginScreen").style.display="block"; document.getElementById("adminPanel").style.display="none"; return; }
+  document.getElementById("loginScreen").style.display="none";
+  document.getElementById("adminPanel").style.display="block";
+  await loadAll();
+}
+
+async function loadAll() {
+  await Promise.all([loadUsers(), loadSettings(), loadCountriesData()]);
+}
+
+// ---- Tabs ----
+function switchTab(tab) {
+  document.querySelectorAll(".tab-content").forEach(e=>e.classList.remove("active"));
+  document.querySelectorAll(".tabs button").forEach(e=>e.classList.remove("active"));
+  document.getElementById("tab-"+tab).classList.add("active");
+  document.getElementById("t-"+tab).classList.add("active");
+}
+
+// ---- API ----
+async function adminFetch(url, opts={}) {
+  const headers = {"Content-Type":"application/json","x-admin-token":ADMIN_TOKEN, ...opts.headers};
+  const r = await fetch(url, {...opts, headers});
+  if (r.status===401) { logout(); return null; }
+  return r.json();
+}
+
+function showMsg(id, text, type="ok") {
+  const el = document.getElementById(id);
+  el.className = "msg msg-"+type; el.textContent = text; el.style.display="block";
+  if(type==="ok") setTimeout(()=>{el.style.display="none";},3000);
+}
+
+// ---- Users ----
+function esc(v) {
+  return String(v == null ? "" : v).replace(/[&<>"']/g, c => ({ "&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;" }[c]));
+}
+function fmtDate(v) { return v ? new Date(v).toLocaleString("ar-EG") : "—"; }
+function userStatus(u) {
+  if (u.frozen) return `<span class="badge badge-bad">مجمّد</span>`;
+  if (!u.active) return `<span class="badge badge-bad">متوقف</span>`;
+  if (u.expiry && new Date(u.expiry) < new Date()) return `<span class="badge badge-warn">منتهي</span>`;
+  return `<span class="badge badge-ok">نشط</span>`;
+}
+
+async function loadUsers() {
+  const r = await adminFetch("/api/admin/users");
+  if (!r) return;
+  ALL_USERS = r.users || [];
+  renderUsersTable();
+}
+
+function renderUsersTable() {
+  const search = (document.getElementById("userSearch").value || "").toLowerCase();
+  const tbody = document.getElementById("usersTableBody");
+  tbody.textContent = "";
+  const users = ALL_USERS.filter(u =>
+    !search || (u.email || "").toLowerCase().includes(search) || (u.name || "").toLowerCase().includes(search)
+  );
+  document.getElementById("userCount").textContent = `(${users.length})`;
+  document.getElementById("userTableMsg").style.display = users.length ? "none" : "block";
+
+  users.forEach(u => {
+    const tr = document.createElement("tr");
+    tr.innerHTML = `
+      <td><code dir="ltr" style="font-size:11px">${esc(u.email)}</code></td>
+      <td>${esc(u.name) || "—"}</td>
+      <td>${userStatus(u)}</td>
+      <td>${u.expiry ? new Date(u.expiry).toLocaleDateString("ar-EG") : "دائم"}</td>
+      <td style="color:var(--mu);font-size:11px">${fmtDate(u.last_active)}</td>
+      <td style="color:var(--mu);font-size:11px" dir="ltr">${u.device_fingerprint ? "🔒 " + esc(u.device_fingerprint).slice(0, 10) : "—"}</td>
+      <td>
+        <div style="display:flex;gap:5px;flex-wrap:wrap">
+          <button onclick="editUser('${u.id}')" style="font-size:11px;height:28px;padding:0 8px">تعديل</button>
+          <button onclick="toggleFreeze('${u.id}')" style="font-size:11px;height:28px;padding:0 8px">${u.frozen ? "فك التجميد" : "تجميد"}</button>
+          <button onclick="toggleActive('${u.id}')" style="font-size:11px;height:28px;padding:0 8px">${u.active ? "إيقاف" : "تفعيل"}</button>
+          <button onclick="resetDevice('${u.id}')" style="font-size:11px;height:28px;padding:0 8px" title="فك ربط الجهاز">🔄</button>
+          <button onclick="deleteUser('${u.id}')" class="danger" style="font-size:11px;height:28px;padding:0 8px">حذف</button>
+        </div>
+      </td>`;
+    tbody.appendChild(tr);
+  });
+}
+
+function editUser(id) {
+  const u = ALL_USERS.find(x => x.id === id);
+  if (!u) return;
+  EDIT_USER_ID = id;
+  document.getElementById("uEmail").value = u.email || "";
+  document.getElementById("uEmail").disabled = true;
+  document.getElementById("uName").value = u.name || "";
+  document.getElementById("uPassword").value = "";
+  document.getElementById("uPasswordLabel").textContent = "كلمة مرور جديدة (اتركها فارغة للإبقاء على الحالية)";
+  document.getElementById("uExpiry").value = u.expiry ? String(u.expiry).substring(0, 10) : "";
+  document.getElementById("saveUserBtn").textContent = "تحديث المستخدم";
+  document.getElementById("uPassword").focus();
+}
+
+function clearUserForm() {
+  EDIT_USER_ID = "";
+  ["uEmail","uName","uPassword","uExpiry"].forEach(id => document.getElementById(id).value = "");
+  document.getElementById("uEmail").disabled = false;
+  document.getElementById("uPasswordLabel").textContent = "كلمة المرور *";
+  document.getElementById("saveUserBtn").textContent = "إضافة المستخدم";
+}
+
+async function saveUser() {
+  const email    = document.getElementById("uEmail").value.trim();
+  const name     = document.getElementById("uName").value.trim();
+  const password = document.getElementById("uPassword").value;
+  const expiry   = document.getElementById("uExpiry").value || null;
+
+  if (EDIT_USER_ID) {
+    const body = { name, expiry };
+    if (password) body.newPassword = password;
+    const r = await adminFetch(`/api/admin/users/${EDIT_USER_ID}`, { method:"PUT", body: JSON.stringify(body) });
+    if (!r) return;
+    if (r.error) { showMsg("userMsg", "❌ " + r.error, "err"); return; }
+    showMsg("userMsg", "✅ تم تحديث المستخدم");
+  } else {
+    if (!email || !password) { showMsg("userMsg", "❌ البريد وكلمة المرور مطلوبان", "err"); return; }
+    const r = await adminFetch("/api/admin/users", {
+      method:"POST",
+      body: JSON.stringify({ email, password, name, expiry, active: true }),
+    });
+    if (!r) return;
+    if (r.error) { showMsg("userMsg", "❌ " + r.error, "err"); return; }
+    showMsg("userMsg", "✅ تم إضافة المستخدم: " + email);
+  }
+  clearUserForm();
+  await loadUsers();
+}
+
+async function toggleFreeze(id) {
+  const u = ALL_USERS.find(x => x.id === id);
+  if (!u) return;
+  const path = u.frozen ? "unfreeze" : "freeze";
+  if (!u.frozen && !confirm("تجميد المستخدم " + u.email + "؟")) return;
+  const r = await adminFetch(`/api/admin/users/${id}/${path}`, { method:"POST", body:"{}" });
+  if (!r) return;
+  showMsg("userMsg", u.frozen ? "✅ تم فك التجميد" : "✅ تم تجميد المستخدم");
+  await loadUsers();
+}
+
+async function toggleActive(id) {
+  const u = ALL_USERS.find(x => x.id === id);
+  if (!u) return;
+  const r = await adminFetch(`/api/admin/users/${id}`, { method:"PUT", body: JSON.stringify({ active: !u.active }) });
+  if (!r) return;
+  if (r.error) { showMsg("userMsg", "❌ " + r.error, "err"); return; }
+  showMsg("userMsg", u.active ? "✅ تم إيقاف المستخدم" : "✅ تم تفعيل المستخدم");
+  await loadUsers();
+}
+
+async function resetDevice(id) {
+  const u = ALL_USERS.find(x => x.id === id);
+  if (!u) return;
+  if (!confirm("فك ربط جهاز " + u.email + "؟ (سيتم تسجيل خروجه من كل الأجهزة)")) return;
+  const r = await adminFetch(`/api/admin/users/${id}/reset-device`, { method:"POST", body:"{}" });
+  if (!r) return;
+  showMsg("userMsg", "✅ تم فك ربط الجهاز");
+  await loadUsers();
+}
+
+async function deleteUser(id) {
+  const u = ALL_USERS.find(x => x.id === id);
+  if (!u || !confirm("حذف المستخدم " + u.email + " نهائياً؟")) return;
+  const r = await adminFetch(`/api/admin/users/${id}`, { method:"DELETE" });
+  if (!r) return;
+  showMsg("userMsg", "✅ تم حذف المستخدم");
+  await loadUsers();
+}
+
+// ---- Relay Settings ----
+async function loadSettings() {
+  const r=await adminFetch("/api/admin/settings");
+  if(!r)return; SETTINGS=r;
+  const relay=r.relay||{};
+  document.getElementById("relayHost").value=relay.host||"pr.oxylabs.io";
+  document.getElementById("relayPort").value=relay.port||7777;
+  document.getElementById("relayUser").value=relay.username||"";
+  document.getElementById("relayPass").value=relay.password||"";
+  renderCustomRelays();
+}
+
+async function saveRelay() {
+  const relay={
+    host:document.getElementById("relayHost").value.trim(),
+    port:parseInt(document.getElementById("relayPort").value)||7777,
+    username:document.getElementById("relayUser").value.trim(),
+    password:document.getElementById("relayPass").value
+  };
+  const r=await adminFetch("/api/admin/settings",{method:"POST",body:JSON.stringify({relay})});
+  if(!r)return; SETTINGS.relay=relay;
+  showMsg("relayMsg","✅ تم حفظ إعدادات الاتصال");
+}
+
+function renderCustomRelays() {
+  const list=document.getElementById("customRelaysList");
+  list.textContent="";
+  const cr=SETTINGS.customRelays||{};
+  if(!Object.keys(cr).length){list.innerHTML='<p style="color:var(--mu);font-size:12px">لا توجد بروكسيات مخصصة بعد.</p>';return;}
+  Object.entries(cr).forEach(([cc,url])=>{
+    const row=document.createElement("div");
+    row.style.cssText="display:flex;gap:8px;align-items:center;margin-bottom:5px;padding:6px 8px;background:var(--fd);border-radius:6px;border:1px solid var(--ln)";
+    row.innerHTML=`<strong style="color:var(--or);min-width:35px">${cc}</strong>
+      <span dir="ltr" style="flex:1;font-size:11px;color:var(--mu);overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${url}</span>
+      <button onclick="removeCustomRelay('${cc}')" class="danger" style="font-size:11px;height:26px;padding:0 8px;flex-shrink:0">حذف</button>`;
+    list.appendChild(row);
+  });
+}
+
+async function addCustomRelay() {
+  const cc=document.getElementById("newCR_cc").value.trim().toUpperCase();
+  const url=document.getElementById("newCR_url").value.trim();
+  if(!cc||cc.length>3){showMsg("customRelayMsg","❌ أدخل رمز دولة صحيح","err");return;}
+  if(!url){showMsg("customRelayMsg","❌ أدخل رابط البروكسي","err");return;}
+  const cr={...(SETTINGS.customRelays||{}), [cc]:url};
+  const r=await adminFetch("/api/admin/settings",{method:"POST",body:JSON.stringify({customRelays:cr})});
+  if(!r)return; SETTINGS.customRelays=cr;
+  document.getElementById("newCR_cc").value=""; document.getElementById("newCR_url").value="";
+  renderCustomRelays(); showMsg("customRelayMsg","✅ تم إضافة البروكسي لـ "+cc);
+  renderCountriesGrid();
+}
+
+async function removeCustomRelay(cc) {
+  const cr={...(SETTINGS.customRelays||{})};
+  delete cr[cc];
+  const r=await adminFetch("/api/admin/settings",{method:"POST",body:JSON.stringify({customRelays:cr})});
+  if(!r)return; SETTINGS.customRelays=cr;
+  renderCustomRelays(); showMsg("customRelayMsg","✅ تم الحذف");
+  renderCountriesGrid();
+}
+
+// ---- Proxy test ----
+function onTestProxyTypeChange() {
+  const t = document.getElementById("testProxyType").value;
+  document.getElementById("testProxyCcWrap").style.display = t === "tool" ? "" : "none";
+  document.getElementById("testProxyUrlWrap").style.display = t === "custom" ? "" : "none";
+}
+
+async function testProxy() {
+  const type = document.getElementById("testProxyType").value;
+  const country = document.getElementById("testProxyCc").value.trim().toUpperCase();
+  const url = document.getElementById("testProxyUrl").value.trim();
+  const btn = document.getElementById("testProxyBtn");
+  const msg = document.getElementById("testProxyMsg");
+  if (type === "tool" && !country) { showMsg("testProxyMsg", "❌ أدخل رمز الدولة", "err"); return; }
+  if (type === "custom" && !url) { showMsg("testProxyMsg", "❌ أدخل رابط البروكسي", "err"); return; }
+  btn.disabled = true; btn.textContent = "⏳ جاري الاختبار...";
+  msg.style.display = "none";
+  try {
+    const r = await adminFetch("/api/admin/test-proxy", { method:"POST", body: JSON.stringify({ type, country, url }) });
+    if (!r) return;
+    if (r.ok) {
+      const parts = [`IP الخروج: ${r.ip || "?"}`];
+      if (r.country) parts.push(r.country);
+      if (r.city) parts.push(r.city);
+      if (r.org) parts.push(r.org);
+      if (r.warning) showMsg("testProxyMsg", "⚠️ " + parts.join(" · ") + " — " + r.warning, "err");
+      else showMsg("testProxyMsg", "✅ الاتصال شغال — " + parts.join(" · "));
+    } else {
+      showMsg("testProxyMsg", "❌ " + (r.error || "فشل الاتصال"), "err");
+    }
+  } finally {
+    btn.disabled = false; btn.textContent = "اختبار الاتصال";
+  }
+}
+
+// ---- Countries ----
+async function loadCountriesData() {
+  const r=await fetch("/api/countries").then(r=>r.json());
+  COUNTRIES_DATA=r.countries||[];
+  renderCountriesGrid();
+}
+
+function renderCountriesGrid() {
+  const grid=document.getElementById("countriesGrid");
+  grid.textContent="";
+  const enabled=new Set((SETTINGS.enabledCountries||[]).map(x=>x.toUpperCase()));
+  const disabled=new Set((SETTINGS.disabledCountries||[]).map(x=>x.toUpperCase()));
+  const cr=SETTINGS.customRelays||{};
+  const relay=SETTINGS.relay||{};
+  const hasRelay=!!(relay.username&&relay.password);
+  const mode=document.getElementById("countryMode").value;
+
+  COUNTRIES_DATA.forEach(c=>{
+    const cc=c.cc.toUpperCase();
+    const hasCustom=!!cr[cc];
+    const isDisabled=disabled.has(cc);
+    const isEnabled=enabled.has(cc);
+    const isAvailable=!isDisabled&&(hasCustom||(hasRelay&&(enabled.size===0||isEnabled)));
+
+    const div=document.createElement("div");
+    div.style.cssText="padding:6px 8px;border:1px solid var(--ln);border-radius:6px;display:flex;align-items:center;gap:6px;cursor:pointer;user-select:none";
+    div.dataset.cc=cc;
+    if(isAvailable) div.style.borderColor="rgba(78,207,135,.4)";
+    if(isDisabled) div.style.borderColor="rgba(255,77,77,.4)";
+
+    const dot=document.createElement("div");
+    dot.className="dot "+(isDisabled?"dot-bad":isAvailable?"dot-ok":"dot-mu");
+
+    const chk=document.createElement("input");
+    chk.type="checkbox"; chk.style.cssText="width:14px;height:14px;accent-color:var(--or);flex-shrink:0";
+    chk.checked=mode==="all"?!isDisabled:isEnabled;
+
+    const lbl=document.createElement("span");
+    lbl.style.cssText="font-size:11.5px;flex:1";
+    lbl.textContent=c.name;
+
+    if(hasCustom){
+      const tag=document.createElement("span");
+      tag.style.cssText="font-size:9px;color:var(--blue);flex-shrink:0";
+      tag.textContent="⚙️";
+      div.append(dot,chk,lbl,tag);
+    } else {
+      div.append(dot,chk,lbl);
+    }
+
+    chk.addEventListener("change",()=>{
+      div.style.borderColor=chk.checked?"rgba(78,207,135,.4)":"var(--ln)";
+    });
+
+    grid.appendChild(div);
+  });
+
+  const mode2=document.getElementById("countryMode");
+  mode2.value=SETTINGS.enabledCountries?.length?"whitelist":"all";
+}
+
+function updateCountryMode() {
+  renderCountriesGrid();
+}
+
+function selectAll(state) {
+  document.querySelectorAll("#countriesGrid input[type=checkbox]").forEach(c=>{c.checked=state;});
+}
+
+async function saveCountries() {
+  const mode=document.getElementById("countryMode").value;
+  const checkboxes=[...document.querySelectorAll("#countriesGrid input[type=checkbox]")];
+  const grid=[...document.querySelectorAll("#countriesGrid [data-cc]")];
+
+  let enabledCountries=[]; let disabledCountries=[];
+
+  if(mode==="whitelist"){
+    grid.forEach((div,i)=>{
+      if(checkboxes[i]?.checked) enabledCountries.push(div.dataset.cc);
+    });
+    disabledCountries=[];
+  } else {
+    enabledCountries=[];
+    grid.forEach((div,i)=>{
+      if(!checkboxes[i]?.checked) disabledCountries.push(div.dataset.cc);
+    });
+  }
+
+  const r=await adminFetch("/api/admin/settings",{method:"POST",body:JSON.stringify({enabledCountries,disabledCountries})});
+  if(!r)return;
+  SETTINGS.enabledCountries=enabledCountries; SETTINGS.disabledCountries=disabledCountries;
+  renderCountriesGrid();
+  showMsg("countriesMsg","✅ تم حفظ إعدادات الدول");
+}
+
+// ---- Password ----
+async function changePassword() {
+  const pw1=document.getElementById("newPw").value;
+  const pw2=document.getElementById("newPwConfirm").value;
+  if(!pw1){showMsg("pwMsg","❌ أدخل كلمة المرور","err");return;}
+  if(pw1!==pw2){showMsg("pwMsg","❌ كلمتا المرور غير متطابقتين","err");return;}
+  if(pw1.length<6){showMsg("pwMsg","❌ كلمة المرور قصيرة — 6 أحرف على الأقل","err");return;}
+  const r=await adminFetch("/api/admin/settings",{method:"POST",body:JSON.stringify({newAdminPassword:pw1})});
+  if(!r)return;
+  document.getElementById("newPw").value=""; document.getElementById("newPwConfirm").value="";
+  showMsg("pwMsg","✅ تم تغيير كلمة المرور — تُستخدم في تسجيل الدخول القادم");
+}
+
+// ---- Init ----
+(async()=>{
+  if(ADMIN_TOKEN) {
+    const ok=await checkToken();
+    if(ok){
+      document.getElementById("loginScreen").style.display="none";
+      document.getElementById("adminPanel").style.display="block";
+      await loadAll();
+    } else {
+      ADMIN_TOKEN=""; localStorage.removeItem("adminToken");
+    }
+  }
+})();
+</script>
+</body>
+</html>
