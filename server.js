@@ -758,6 +758,52 @@ app.post("/api/account/:id/probe", requireUserAuth, requireMetaAuth, async (req,
 });
 
 
+// ─── Billing / Add Cards ───────────────────────────────────────────────────────
+
+// جلب قائمة الكروت المتاحة في الحافظة (نفس منطق fetchBilling لكن مع adAccountId مطلوب)
+app.post("/api/billing/cards", requireUserAuth, requireMetaAuth, async (req, res) => {
+  const bizId = String(req.body?.bizId || "");
+  if (!bizId) return res.status(400).json({ error: "bizId مطلوب" });
+  const agent = await getAgentAsync(req);
+  const result = await meta.fetchBilling(req.auth, bizId, agent);
+  if (result.error) return res.status(400).json({ error: result.error });
+  res.json({ cards: result.data });
+});
+
+// إضافة كارت مشترك على حساب إعلاني
+app.post("/api/billing/add-card", requireUserAuth, requireMetaAuth, async (req, res) => {
+  const bizId        = String(req.body?.bizId || "");
+  const adAccountId  = String(req.body?.adAccountId || "").replace(/^act_/, "");
+  const sharedCredId = String(req.body?.sharedCredId || "");
+  if (!bizId || !adAccountId || !sharedCredId)
+    return res.status(400).json({ error: "bizId و adAccountId و sharedCredId مطلوبين" });
+  if (!/^\d+$/.test(adAccountId))
+    return res.status(400).json({ error: "adAccountId لازم يكون أرقام فقط" });
+  const agent = await getAgentAsync(req);
+  try {
+    await meta.addSharedCard(req.auth, bizId, adAccountId, sharedCredId, agent);
+    res.json({ ok: true });
+  } catch (e) {
+    res.status(400).json({ error: e.message });
+  }
+});
+
+// تعيين كارت كـ Primary
+app.post("/api/billing/make-primary", requireUserAuth, requireMetaAuth, async (req, res) => {
+  const bizId       = String(req.body?.bizId || "");
+  const adAccountId = String(req.body?.adAccountId || "").replace(/^act_/, "");
+  const credId      = String(req.body?.credId || "");
+  if (!bizId || !adAccountId || !credId)
+    return res.status(400).json({ error: "bizId و adAccountId و credId مطلوبين" });
+  const agent = await getAgentAsync(req);
+  try {
+    await meta.makePrimary(req.auth, bizId, adAccountId, credId, agent);
+    res.json({ ok: true });
+  } catch (e) {
+    res.status(400).json({ error: e.message });
+  }
+});
+
 // ─── Ads creation ─────────────────────────────────────────────────────────────
 app.post("/api/ads/accounts", requireUserAuth, requireMetaAuth, async (req, res) => {
   const agent = await getAgentAsync(req);
