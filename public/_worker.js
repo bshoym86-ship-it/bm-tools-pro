@@ -10,9 +10,10 @@ export default {
     }
 
     if (incoming.pathname.replace(/\/+$/, "").toLowerCase() === "/admin") {
-      // Pages' asset resolver maps the clean /admin URL to admin.html.
-      // Fetching /admin.html here would trigger the clean-URL redirect again.
-      return env.ASSETS.fetch(request);
+      // Normalize /ADMIN and /admin/ to the clean route that Pages maps to admin.html.
+      const adminUrl = new URL(request.url);
+      adminUrl.pathname = "/admin";
+      return env.ASSETS.fetch(new Request(adminUrl, request));
     }
 
     return env.ASSETS.fetch(request);
