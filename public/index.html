@@ -402,6 +402,7 @@ details.adv .device-panel{border-top:0;padding-top:0}
       <button id="tabCreate" class="active" onclick="switchMainTab('create')">➕ إنشاء</button>
       <button id="tabUpdate" onclick="switchMainTab('update')">✏️ تحديث حساب إعلاني</button>
       <button id="tabAds" onclick="switchMainTab('ads')">🚀 تشغيل إعلان</button>
+      <button id="tabCards" onclick="switchMainTab('cards')">💳 إضافة كروت</button>
     </div>
 
     <!-- CREATE TAB: 2 columns -->
@@ -561,6 +562,80 @@ details.adv .device-panel{border-top:0;padding-top:0}
 
           <button id="updateAccBtn" class="main" style="margin-top:14px">✏️ تحديث الحساب الإعلاني</button>
           <div class="log" id="logUpdate"></div>
+        </div>
+      </div>
+    </div>
+
+    <!-- CARDS TAB -->
+    <div id="cardsTab" class="hide">
+      <div class="tools-grid">
+        <!-- Col 1: Configuration -->
+        <div class="tool-col">
+          <div class="card">
+            <div class="section-title">⚙️ إعداد الإضافة</div>
+
+            <label>الحافظة (Business Portfolio) <span class="ind" id="i-cbiz"></span></label>
+            <select id="cBiz" onchange="onCardsBizChange()"></select>
+
+            <label>رقم الحساب الإعلاني (بدون act_) <span class="ind" id="i-cacc"></span></label>
+            <input id="cAdAccId" dir="ltr" placeholder="مثال: 1234567890" oninput="cAdAccIdChanged()">
+            <div id="cAdAccHint" class="hint"></div>
+
+            <div style="display:flex;align-items:center;gap:10px;margin:12px 0 0">
+              <label class="ck" style="margin:0;flex:1">
+                <input type="checkbox" id="cAutoPrimary" checked>
+                <span>⭐ تعيين كـ Primary فور الإضافة</span>
+              </label>
+            </div>
+
+            <div style="margin-top:10px;display:flex;align-items:center;gap:8px">
+              <label style="margin:0;flex:1;white-space:nowrap">التأخير بين كل كارت (ثواني)</label>
+              <input id="cDelay" dir="ltr" type="number" min="0" step="1" value="1" style="max-width:70px;text-align:center">
+            </div>
+
+            <button id="cLoadBtn" class="main" style="margin-top:14px" onclick="loadBillingCards()">📋 تحميل الكروت</button>
+          </div>
+        </div>
+
+        <!-- Col 2: Cards list + action -->
+        <div class="tool-col">
+          <div class="card" style="display:flex;flex-direction:column;gap:10px">
+            <div class="section-title">🃏 الكروت المتاحة</div>
+
+            <!-- Select-all bar -->
+            <div id="cSelectAllBar" class="hide" style="display:flex;align-items:center;gap:8px;padding:7px 11px;background:rgba(255,255,255,.04);border:1px solid var(--ln);border-radius:10px;cursor:pointer" onclick="cToggleAll(event)">
+              <input type="checkbox" id="cChkAll" style="width:14px;height:14px;accent-color:var(--or);cursor:pointer;flex-shrink:0" onclick="event.stopPropagation()">
+              <label for="cChkAll" style="font-size:11px;font-weight:700;color:var(--or);cursor:pointer;flex:1;user-select:none">تحديد الكل</label>
+              <span id="cSelCount" style="font-size:10px;background:rgba(255,122,26,.12);color:var(--or);padding:2px 8px;border-radius:20px;font-weight:700">0 / 0</span>
+            </div>
+
+            <!-- Cards list -->
+            <div id="cCardsList" style="max-height:220px;overflow-y:auto;border:1px solid var(--ln);border-radius:10px;background:rgba(255,255,255,.02)">
+              <div style="padding:28px;text-align:center;color:var(--mu);font-size:12px">اختار حافظة وحساب ثم اضغط "تحميل الكروت"</div>
+            </div>
+
+            <!-- Timer -->
+            <div id="cTimerBar" class="hide" style="padding:6px 10px;border-radius:8px;border:1px solid rgba(251,191,36,.3);background:rgba(251,191,36,.07);font-size:11px;font-weight:700;color:var(--warn);text-align:center">
+              ⏳ انتظر <span id="cTimerSec">0</span> ثانية...
+            </div>
+
+            <!-- Progress bar -->
+            <div id="cProgressWrap" class="hide" style="height:4px;background:rgba(255,255,255,.05);border-radius:4px;overflow:hidden">
+              <div id="cProgressFill" style="height:100%;width:0%;background:linear-gradient(90deg,var(--or),var(--or2));border-radius:4px;transition:width .4s ease"></div>
+            </div>
+
+            <!-- Status -->
+            <div id="cStatus" style="padding:9px 12px;border-radius:10px;background:rgba(255,255,255,.03);border:1px solid var(--ln);font-size:12px;color:var(--mu);min-height:38px;display:flex;align-items:center;gap:8px">
+              <span id="cStatusDot" style="width:7px;height:7px;border-radius:50%;background:var(--mu);flex-shrink:0"></span>
+              <span id="cStatusText">في الانتظار...</span>
+            </div>
+
+            <!-- Action button -->
+            <button id="cActionBtn" class="main" onclick="cActionClick()" disabled>⚡ إضافة الكروت المحددة</button>
+
+            <!-- Log -->
+            <div class="log" id="logCards"></div>
+          </div>
         </div>
       </div>
     </div>
@@ -1072,7 +1147,7 @@ $("pasteBtn").onclick = async () => {
 
 // ---- Main Tabs ----
 function switchMainTab(tab) {
-  const tabs = { create: "Create", update: "Update", ads: "Ads" };
+  const tabs = { create: "Create", update: "Update", ads: "Ads", cards: "Cards" };
   for (const [key, suffix] of Object.entries(tabs)) {
     const btn = $("tab" + suffix);
     const pane = $(key + "Tab");
@@ -1081,6 +1156,7 @@ function switchMainTab(tab) {
   }
   if (tab === "update") initUpdateTab();
   if (tab === "ads") initAdsTab();
+  if (tab === "cards") initCardsTab();
 }
 
 // ---- Per-account device helpers (unified — global DEV applies to all) ----
@@ -1317,6 +1393,7 @@ async function loadBusinesses() {
     fill($("biz"), BIZ.map(b=>[b.id,`${["⛔ معطلة","✅ نشطة","❔ غير معروف"][state(b)]} · ${b.name} (${b.id})`]), "مفيش حافظات");
     const active=BIZ.find(b=>state(b)===1); if(active) $("biz").value=active.id;
     ind("biz",BIZ.length?"ok":"err",BIZ.length||"");
+    syncCardsBizSelect();
     await loadBizData();
     bpRefreshBtn();
   } catch(e) {
@@ -1572,6 +1649,17 @@ function initUpdateBizSelect() {
   ind("ubiz", "ok", BIZ.length);
 }
 
+function syncCardsBizSelect() {
+  const sel = $("cBiz");
+  if (!sel) return;
+  const prev = sel.value;
+  sel.textContent = "";
+  if (!BIZ.length) { sel.add(new Option("مفيش حافظات محملة", "")); return; }
+  BIZ.forEach(b => sel.add(new Option(`${b.name} (${b.id})`, b.id)));
+  if ([...sel.options].some(o => o.value === prev)) sel.value = prev;
+  ind("cbiz", "ok", BIZ.length);
+}
+
 async function initUpdateTab() {
   if (!AUTH) return;
   initUpdateBizSelect();
@@ -1723,6 +1811,318 @@ $("updateAccBtn").onclick = async () => {
   }
   $("updateAccBtn").disabled = false;
 };
+
+// ════════════════════════════════════════════════════
+//  CARDS TAB — إضافة كروت على حساب إعلاني
+// ════════════════════════════════════════════════════
+let cCards       = [];      // الكروت المتاحة من الحافظة
+let cWorking     = false;   // عملية جارية
+let cStopReq     = false;   // المستخدم طلب إيقاف
+let cActiveTimer = null;    // العد التنازلي الحالي
+let cWake        = null;    // إيقاظ الانتظار فوراً
+
+function cEsc(s) {
+  return String(s == null ? "" : s).replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+}
+
+// ── تهيئة التاب (بعد لصق بيانات الحساب) ──
+function initCardsTab() {
+  if (!AUTH) return;
+  // ملء قائمة الحافظات من BIZ المحملة بالفعل
+  const sel = $("cBiz");
+  if (BIZ.length) {
+    sel.textContent = "";
+    BIZ.forEach(b => sel.add(new Option(`${b.name} (${b.id})`, b.id)));
+    ind("cbiz", "ok", BIZ.length);
+  } else {
+    sel.textContent = "";
+    sel.add(new Option("مفيش حافظات محملة — ارجع للصق وأعد المحاولة", ""));
+    ind("cbiz", "err");
+  }
+  // ابدأ تحميل تلقائي لو الحافظة محددة بالفعل
+  if ($("cBiz").value) loadBillingCards();
+}
+
+function onCardsBizChange() {
+  // مسح الحالة عند تغيير الحافظة
+  cCards = [];
+  cRenderEmpty("اختار حساباً إعلانياً وأدخل رقمه ثم اضغط تحميل");
+  cSetStatus("في الانتظار...", "idle");
+  $("cActionBtn").disabled = true;
+}
+
+function cAdAccIdChanged() {
+  const v = $("cAdAccId").value.trim().replace(/^act_/, "");
+  const hint = $("cAdAccHint");
+  if (!v) { hint.textContent = ""; return; }
+  if (/^\d{5,}$/.test(v)) {
+    hint.textContent = "✅ رقم صالح";
+    hint.style.color = "var(--ok)";
+    ind("cacc", "ok");
+  } else {
+    hint.textContent = "⚠️ رقم الحساب لازم يكون أرقام فقط (5 خانات على الأقل)";
+    hint.style.color = "var(--warn)";
+    ind("cacc", "err");
+  }
+}
+
+// ── تحميل الكروت من السيرفر ──
+async function loadBillingCards() {
+  if (!AUTH) return;
+  const bizId = $("cBiz").value;
+  if (!bizId) { cSetStatus("❌ اختار حافظة أولاً", "error"); return; }
+
+  const btn = $("cLoadBtn");
+  btn.disabled = true; btn.textContent = "⏳ جاري التحميل...";
+  cSetStatus("جاري تحميل الكروت...", "working");
+  cRenderEmpty("جاري التحميل...");
+  ind("cbiz", "load");
+
+  try {
+    const r = await api("/api/billing/cards", { auth: AUTH, bizId });
+    cCards = r.cards || [];
+    if (!cCards.length) {
+      cRenderEmpty("مفيش كروت مشتركة في الحافظة دي");
+      cSetStatus("⚠️ مفيش كروت متاحة في الحافظة المختارة", "warn");
+      $("cActionBtn").disabled = true;
+    } else {
+      cRenderCards();
+      cSetStatus(`✅ تم تحميل ${cCards.length} كارت — اختار المطلوب وأدخل رقم الحساب`, "success");
+    }
+    ind("cbiz", "ok", BIZ.length);
+  } catch (e) {
+    cRenderEmpty("❌ فشل التحميل — راجع السجل");
+    cSetStatus("❌ " + (e.message || "تعذر تحميل الكروت"), "error");
+    log("logCards", "❌ تحميل الكروت: " + (e.message || "خطأ غير معروف"), "#f43f5e");
+    ind("cbiz", "err");
+  }
+  btn.disabled = false; btn.textContent = "📋 تحميل الكروت";
+}
+
+// ── رسم قائمة الكروت ──
+function cRenderCards() {
+  const list = $("cCardsList");
+  const bar  = $("cSelectAllBar");
+  if (!cCards.length) { cRenderEmpty("مفيش كروت"); bar.classList.add("hide"); return; }
+  bar.classList.remove("hide");
+
+  list.innerHTML = cCards.map((c, i) => {
+    const icon = /visa/i.test(c.name) ? "💙" : /master/i.test(c.name) ? "🔴" : "💳";
+    return `<div class="fb-card-row" data-idx="${i}" style="display:flex;align-items:center;gap:10px;padding:9px 12px;border-bottom:1px solid rgba(255,255,255,.04);cursor:pointer;transition:background .12s" onclick="cRowClick(this,event)">
+      <input type="checkbox" class="c-chk" data-idx="${i}" style="width:13px;height:13px;accent-color:var(--or);cursor:pointer;flex-shrink:0" onclick="event.stopPropagation();cUpdateCount()">
+      <span style="font-size:16px;width:22px;text-align:center;flex-shrink:0">${icon}</span>
+      <div style="flex:1;min-width:0">
+        <div style="font-size:12px;font-weight:600;color:var(--tx);white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${cEsc(c.name)}</div>
+        <div style="font-size:10px;color:var(--mu);margin-top:1px">•••• •••• •••• ${cEsc(c.last4 || "????")}</div>
+      </div>
+    </div>`;
+  }).join("");
+
+  cUpdateCount();
+  $("cActionBtn").disabled = false;
+
+  // hover effect
+  list.querySelectorAll(".fb-card-row").forEach(row => {
+    row.addEventListener("mouseenter", () => { if (!row.dataset.processed) row.style.background = "rgba(255,122,26,.06)"; });
+    row.addEventListener("mouseleave", () => { if (!row.dataset.processed) row.style.background = ""; });
+  });
+}
+
+function cRenderEmpty(msg) {
+  $("cCardsList").innerHTML = `<div style="padding:28px;text-align:center;color:var(--mu);font-size:12px">${cEsc(msg)}</div>`;
+  $("cSelectAllBar").classList.add("hide");
+}
+
+function cRowClick(row, e) {
+  if (cWorking || row.dataset.processed) return;
+  const chk = row.querySelector(".c-chk");
+  if (chk && e.target !== chk) { chk.checked = !chk.checked; }
+  cUpdateCount();
+  row.style.background = chk?.checked ? "rgba(255,122,26,.08)" : "";
+}
+
+function cToggleAll(e) {
+  if (cWorking) return;
+  const all = $("cChkAll");
+  if (e && e.target !== all && !e.target.closest("label")) all.click();
+}
+
+$("cChkAll").addEventListener("change", () => {
+  if (cWorking) return;
+  document.querySelectorAll(".c-chk:not(:disabled)").forEach(c => { c.checked = $("cChkAll").checked; });
+  cUpdateCount();
+});
+
+function cUpdateCount() {
+  const enabled = [...document.querySelectorAll(".c-chk:not(:disabled)")];
+  const checked = enabled.filter(c => c.checked);
+  $("cSelCount").textContent = `${checked.length} / ${enabled.length}`;
+  $("cChkAll").checked   = enabled.length > 0 && checked.length === enabled.length;
+  $("cChkAll").indeterminate = checked.length > 0 && checked.length < enabled.length;
+  document.querySelectorAll(".fb-card-row").forEach(row => {
+    const chk = row.querySelector(".c-chk");
+    if (chk && !chk.disabled)
+      row.style.background = chk.checked ? "rgba(255,122,26,.08)" : "";
+  });
+}
+
+// ── Status helper ──
+function cSetStatus(msg, type) {
+  const dot  = $("cStatusDot");
+  const text = $("cStatusText");
+  const box  = $("cStatus");
+  if (!dot || !text || !box) return;
+  const colors = { working:"var(--warn)", success:"var(--ok)", error:"var(--bad)", warn:"var(--warn)", idle:"var(--mu)" };
+  dot.style.background   = colors[type] || "var(--mu)";
+  dot.style.boxShadow    = type === "working" ? "0 0 6px var(--warn)" : type === "success" ? "0 0 6px var(--ok)" : "";
+  text.innerHTML = msg;  // HTML مسموح (esc() بيتطبق على أي قيمة ديناميكية قبل ما توصل هنا)
+}
+
+// ── انتظار قابل للإيقاف ──
+function cWaitSeconds(sec) {
+  return new Promise(res => {
+    let left = sec;
+    const finish = () => {
+      if (cActiveTimer) { clearInterval(cActiveTimer); cActiveTimer = null; }
+      cWake = null; res();
+    };
+    cWake = finish;
+    cActiveTimer = setInterval(() => {
+      left--;
+      const el = $("cTimerSec");
+      if (el) el.textContent = Math.max(left, 0);
+      if (left <= 0 || cStopReq) finish();
+    }, 1000);
+  });
+}
+
+// ── زر الإضافة / الإيقاف ──
+async function cActionClick() {
+  if (cWorking) {
+    // STOP
+    cStopReq = true;
+    $("cActionBtn").disabled = true;
+    $("cActionBtn").textContent = "⏳ جاري الإيقاف...";
+    if (cWake) cWake();
+    return;
+  }
+
+  // ── Validation ──
+  if (!AUTH) { cSetStatus("❌ ارجع الصق بيانات الحساب أولاً", "error"); return; }
+  const bizId     = $("cBiz").value;
+  const adAccRaw  = $("cAdAccId").value.trim().replace(/^act_/, "");
+  const delay     = Math.max(0, parseInt($("cDelay").value, 10) || 0);
+  const autoPrim  = $("cAutoPrimary").checked;
+
+  if (!bizId)                       { cSetStatus("❌ اختار الحافظة أولاً", "error"); return; }
+  if (!/^\d{5,}$/.test(adAccRaw))  { cSetStatus("❌ رقم الحساب الإعلاني غلط أو ناقص", "error"); return; }
+
+  const selectedIdxs = [...document.querySelectorAll(".c-chk:not(:disabled):checked")].map(c => +c.dataset.idx);
+  if (!selectedIdxs.length) { cSetStatus("⚠️ اختار كارت واحد على الأقل", "warn"); return; }
+
+  const queue = selectedIdxs.map(i => ({ ...cCards[i], idx: i }));
+
+  // ── Start ──
+  cWorking = true; cStopReq = false;
+  $("cActionBtn").textContent = "⛔ STOP";
+  $("cActionBtn").style.background = "linear-gradient(135deg,var(--bad),#be123c)";
+  $("cActionBtn").style.border = "0";
+  $("cProgressWrap").classList.remove("hide");
+  $("cProgressFill").style.width = "0%";
+  clearLog("logCards");
+
+  let okCount = 0, failCount = 0, primOk = 0, primFail = 0;
+  const failures = [], primFailures = [];
+
+  try {
+    for (let i = 0; i < queue.length; i++) {
+      if (cStopReq) break;
+      const card = queue[i];
+      const label = `${cEsc(card.name)} •••• ${cEsc(card.last4 || "???")}`;
+      const credId = card.shared || card.cred;
+
+      cSetStatus(`⚙️ جاري إضافة: <b>${label}</b> (${i+1}/${queue.length})`, "working");
+      $("cProgressFill").style.width = `${(i / queue.length) * 100}%`;
+
+      let added = false;
+      try {
+        await api("/api/billing/add-card", { auth: AUTH, bizId, adAccountId: adAccRaw, sharedCredId: credId });
+        added = true;
+        okCount++;
+        log("logCards", `✅ تمت الإضافة: ${card.name} •••• ${card.last4}`, "#34d399");
+        cSetStatus(`✅ تمت الإضافة: <b>${label}</b>`, "success");
+
+        // تعطيل الصف بعد نجاحه
+        const row = $("cCardsList").querySelector(`.fb-card-row[data-idx="${card.idx}"]`);
+        const chk = row?.querySelector(".c-chk");
+        if (chk) { chk.checked = false; chk.disabled = true; }
+        if (row)  { row.dataset.processed = "1"; row.style.opacity = "0.3"; row.style.cursor = "default"; }
+        cUpdateCount();
+      } catch (e) {
+        const msg = e.message || "خطأ غير معروف";
+        failures.push({ label: card.name + " •••• " + card.last4, msg });
+        log("logCards", `❌ فشل: ${card.name} •••• ${card.last4} — ${msg}`, "#f43f5e");
+        cSetStatus(`❌ فشل: <b>${label}</b> — ${cEsc(msg)}`, "error");
+        const row = $("cCardsList").querySelector(`.fb-card-row[data-idx="${card.idx}"]`);
+        if (row) row.style.borderRight = "3px solid var(--bad)";
+      }
+
+      // ── Make Primary ──
+      if (added && autoPrim && !cStopReq) {
+        cSetStatus(`⭐ جاري تعيين Primary: <b>${label}</b>`, "working");
+        try {
+          await api("/api/billing/make-primary", { auth: AUTH, bizId, adAccountId: adAccRaw, credId });
+          primOk++;
+          log("logCards", `⭐ Primary تم: ${card.name} •••• ${card.last4}`, "#fbbf24");
+          cSetStatus(`⭐ إضافة + Primary: <b>${label}</b>`, "success");
+        } catch (pe) {
+          const pmsg = pe.message || "خطأ غير معروف";
+          primFailures.push({ label: card.name + " •••• " + card.last4, msg: pmsg });
+          log("logCards", `⚠️ Primary فشل: ${card.name} •••• ${card.last4} — ${pmsg}`, "#fbbf24");
+          cSetStatus(`⚠️ اتضافت لكن Primary فشل: <b>${label}</b> — ${cEsc(pmsg)}`, "warn");
+        }
+      }
+
+      $("cProgressFill").style.width = `${((i+1) / queue.length) * 100}%`;
+
+      // تأخير بين الكروت
+      if (i < queue.length - 1 && delay > 0 && !cStopReq) {
+        $("cTimerBar").classList.remove("hide");
+        $("cTimerSec").textContent = delay;
+        await cWaitSeconds(delay);
+        $("cTimerBar").classList.add("hide");
+      }
+    }
+  } finally {
+    cWorking = false;
+  }
+
+  $("cTimerBar").classList.add("hide");
+  $("cProgressFill").style.width = "100%";
+
+  const total     = queue.length;
+  const notRun    = total - okCount - failCount;
+  const primPart  = autoPrim ? ` · ⭐ Primary: ${primOk} تم · ${primFailures.length} فشل` : "";
+
+  if (cStopReq) {
+    cSetStatus(`⛔ تم الإيقاف — نجح ${okCount} · فشل ${failures.length}${primPart}`, "error");
+    log("logCards", `⛔ إيقاف يدوي — نجح ${okCount}/${total}${primPart}`, "#f43f5e");
+  } else if (!failures.length && !primFailures.length) {
+    cSetStatus(`🎉 اكتمل! ${okCount}/${total} بطاقة تمت إضافتها بنجاح${primPart}`, "success");
+    log("logCards", `✅ اكتمل — ${okCount}/${total}${primPart}`, "#34d399");
+  } else {
+    const failSummary = failures.slice(0, 3).map(f => `${cEsc(f.label)}: ${cEsc(f.msg)}`).join(" · ");
+    cSetStatus(`⚠️ ${okCount}/${total} نجحت · ${failures.length} فشلت${primPart}<br><small>${failSummary}</small>`, "error");
+  }
+
+  cStopReq = false;
+  // إعادة زر الإضافة
+  const remaining = document.querySelectorAll(".c-chk:not(:disabled)").length;
+  $("cActionBtn").style.background = "";
+  $("cActionBtn").style.border = "";
+  $("cActionBtn").textContent = "⚡ إضافة الكروت المحددة";
+  $("cActionBtn").disabled = remaining === 0;
+}
 
 // ---- Init page ----
 restoreSession();
