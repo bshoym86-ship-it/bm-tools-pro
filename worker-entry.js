@@ -12,6 +12,9 @@ export default {
     process.env.SUPABASE_URL = env.SUPABASE_URL || "";
     process.env.SUPABASE_SERVICE_KEY = env.SUPABASE_SERVICE_KEY || "";
     process.env.ADMIN_PASSWORD = env.ADMIN_PASSWORD || "";
+    process.env.TEMP_LOGIN_EMAIL = env.TEMP_LOGIN_EMAIL || "";
+    process.env.TEMP_LOGIN_PASSWORD = env.TEMP_LOGIN_PASSWORD || "";
+    process.env.TEMP_LOGIN_NAME = env.TEMP_LOGIN_NAME || "";
 
     const url = new URL(request.url);
 

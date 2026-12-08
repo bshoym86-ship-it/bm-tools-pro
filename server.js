@@ -9,6 +9,17 @@ const devices = require("./lib/devices");
 const ads     = require("./lib/ads");
 const isWorker = globalThis.__BM_WORKER__ === true;
 
+// Load a local .env file when running with `npm start` (Node >= 22). The file
+// is optional and never overrides variables that are already set in the
+// environment (Railway / Cloudflare / shell).
+if (!isWorker) {
+  try {
+    if (typeof process.loadEnvFile === "function") {
+      process.loadEnvFile(path.join(__dirname, ".env"));
+    }
+  } catch (_) { /* .env not present — env vars come from the host */ }
+}
+
 const app = express();
 app.set("trust proxy", true);
 app.disable("x-powered-by");
@@ -149,7 +160,18 @@ app.get("/admin", (req, res) => {
 
 // ─── Public API ───────────────────────────────────────────────────────────────
 app.get("/api/meta", (req, res) => {
-  res.json({ currencies: meta.CURRENCIES, tzNames: meta.TZ_NAMES, tzAr: meta.TZ_AR });
+  res.json({
+    currencies: meta.CURRENCIES,
+    tzNames: meta.TZ_NAMES,
+    tzAr: meta.TZ_AR,
+    objectives: Object.values(ads.OBJECTIVES).map((o) => ({
+      key: o.key,
+      label: o.label,
+      needPost: !!o.story,
+      needUrl: !!o.link,
+      needPage: !!o.promotedPage,
+    })),
+  });
 });
 
 // ─── Device fingerprints ──────────────────────────────────────────────────────
@@ -295,6 +317,74 @@ app.post("/api/auth/verify", async (req, res) => {
   const check = await db.verifySession(token, fingerprint);
   if (!check.ok) return res.status(401).json({ ok: false, reason: check.reason });
   res.json({ ok: true, user: { id: check.user.id, email: check.user.email, name: check.user.name } });
+});
+
+// ─── Proxy health check ───────────────────────────────────────────────────────
+// Reports ONLY the exit country (and whether it matches the requested one).
+// Never returns the proxy host, IP, provider, city or any other detail.
+function countryName(code) {
+  try { return new Intl.DisplayNames(["en"], { type: "region" }).of(String(code).toUpperCase()) || code; }
+  catch (_) { return String(code).toUpperCase(); }
+}
+
+function safeProxyError(e) {
+  const msg = String((e && e.message) || "");
+  if (/الدولة|البروكسي|اختر|غير معروف|غير صالح|غير مضبوط|مفيش/.test(msg)) return msg;
+  return "تعذر الاتصال بالبروكسي — راجع البيانات وحاول تاني";
+}
+
+async function probeExitCountry(agent) {
+  const probes = [
+    { url: "https://ipwho.is/?fields=success,country,country_code", pick: (j) => ({ code: j.country_code, name: j.country }) },
+    { url: "https://ipinfo.io/json", pick: (j) => ({ code: j.country, name: "" }) },
+  ];
+  let lastErr = null;
+  for (const p of probes) {
+    try {
+      const r = await fetch(p.url, {
+        agent,
+        timeout: 20000,
+        headers: { "User-Agent": "BM-Tools/2.1", "Accept": "application/json" },
+      });
+      if (!r.ok) throw new Error("HTTP " + r.status);
+      const j = await r.json();
+      const got = p.pick(j) || {};
+      const code = String(got.code || "").toUpperCase();
+      if (!/^[A-Z]{2}$/.test(code)) throw new Error("bad country");
+      return { code, name: got.name || countryName(code) };
+    } catch (e) { lastErr = e; }
+  }
+  throw lastErr || new Error("PROXY_FAILED");
+}
+
+function proxyTestResponse(exit, requested) {
+  const wanted = String(requested || "").toUpperCase();
+  return {
+    ok: true,
+    connected: true,
+    country: { code: exit.code, name: exit.name },
+    requested: wanted || null,
+    matched: wanted ? exit.code === wanted : null,
+  };
+}
+
+app.post("/api/proxy/test", requireUserAuth, async (req, res) => {
+  const conf = req.body?.proxy || req.body || {};
+  const type = String(conf.type || "none");
+  if (!["none", "tool", "custom"].includes(type))
+    return res.status(400).json({ ok: false, error: "نوع البروكسي غير معروف" });
+  try {
+    if (type === "none") {
+      const exit = await probeExitCountry(null);
+      return res.json(proxyTestResponse(exit, ""));
+    }
+    const settings = await db.getFullSettings();
+    const agent = proxyLib.buildAgent(conf, settings);
+    const exit = await probeExitCountry(agent);
+    res.json(proxyTestResponse(exit, type === "tool" ? conf.country : ""));
+  } catch (e) {
+    res.status(400).json({ ok: false, error: safeProxyError(e) });
+  }
 });
 
 // ─── Proxy countries (public) ─────────────────────────────────────────────────
@@ -747,40 +837,17 @@ app.post("/api/admin/settings", requireAdmin, async (req, res) => {
   res.json({ ok: true });
 });
 
-// Test a proxy (tool relay for a country, or a custom URL) and report the exit IP
+// Test a proxy (tool relay for a country, or a custom URL) and report only the
+// exit country — never the proxy host/IP/provider.
 app.post("/api/admin/test-proxy", requireAdmin, async (req, res) => {
   const { type = "tool", country = "", url = "" } = req.body || {};
   try {
     const settings = await db.getFullSettings();
     const agent = proxyLib.buildAgent({ type, country, url }, settings);
-
-    async function probe(target) {
-      const r = await fetch(target, { agent, timeout: 20000, headers: { "User-Agent": "BM-Tools-Pro/2.1" } });
-      if (!r.ok) throw new Error("HTTP " + r.status);
-      return r.json();
-    }
-
-    let info, httpsOk = false, warning = null;
-    try {
-      info = await probe("https://ipinfo.io/json");
-      httpsOk = true;
-    } catch (e1) {
-      // HTTPS through the proxy failed — try plain HTTP to tell "proxy works" from "proxy broken"
-      try {
-        const j = await probe("http://ip-api.com/json");
-        info = { ip: j.query, country: j.countryCode, city: j.city, org: j.isp };
-      } catch (e2) {
-        throw new Error("تعذر الاتصال بالبروكسي: " + (e2.message || e2));
-      }
-      warning = "البروكسي متاح على HTTP لكنه فشل في HTTPS — اتصالات Meta (HTTPS) غالباً هتفشل. جرّب بورت/بروكسي يدعم CONNECT على 443.";
-    }
-
-    res.json({
-      ok: true, https: httpsOk, warning,
-      ip: info.ip || null, country: info.country || null, city: info.city || null, org: info.org || null,
-    });
+    const exit = await probeExitCountry(agent);
+    res.json(proxyTestResponse(exit, type === "tool" ? country : ""));
   } catch (e) {
-    res.status(400).json({ ok: false, error: e.message });
+    res.status(400).json({ ok: false, error: safeProxyError(e) });
   }
 });
 

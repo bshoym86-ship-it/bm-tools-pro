@@ -274,7 +274,7 @@ tr:last-child td{border-bottom:0!important}
     <div id="tab-relay" class="tab-content">
       <div class="card">
         <h3>🧪 اختبار البروكسي</h3>
-        <p class="section-note">اختبر بروكسي الأداة لدولة معينة أو أي رابط مخصص، وشوف IP الخروج فعلاً. لو الدولة عندها بروكسي مخصص هيستخدمه تلقائياً.</p>
+        <p class="section-note">اختبر بروكسي الأداة لدولة معينة أو أي رابط مخصص. الرد بيوضح الدولة اللي اتصلت منها فعلاً وهل هي نفس الدولة المطلوبة — بدون أي بيانات عن مزوّد البروكسي. لو الدولة عندها بروكسي مخصص هيستخدمه تلقائياً.</p>
         <div class="row">
           <div>
             <label>النوع</label>
@@ -685,12 +685,10 @@ async function testProxy() {
     const r = await adminFetch("/api/admin/test-proxy", { method:"POST", body: JSON.stringify({ type, country, url }) });
     if (!r) return;
     if (r.ok) {
-      const parts = [`IP الخروج: ${r.ip || "?"}`];
-      if (r.country) parts.push(r.country);
-      if (r.city) parts.push(r.city);
-      if (r.org) parts.push(r.org);
-      if (r.warning) showMsg("testProxyMsg", "⚠️ " + parts.join(" · ") + " — " + r.warning, "err");
-      else showMsg("testProxyMsg", "✅ الاتصال شغال — " + parts.join(" · "));
+      const c = r.country || {};
+      const name = `${c.name || ""}${c.code ? " (" + c.code + ")" : ""}`;
+      const extra = r.matched === true ? " — مطابقة للدولة المطلوبة ✅" : r.matched === false ? " — ⚠️ مختلفة عن الدولة المطلوبة" : "";
+      showMsg("testProxyMsg", `✅ متصل — الدولة: ${name}${extra}`);
     } else {
       showMsg("testProxyMsg", "❌ " + (r.error || "فشل الاتصال"), "err");
     }
